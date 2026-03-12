@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoadAlert – Protótipo Navegável</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #FF5C1A;
+    --orange-light: #FF7A40;
+    --dark: #0F0F0F;
+    --dark2: #1A1A1A;
+    --dark3: #252525;
+    --card: #1E1E1E;
+    --border: #2E2E2E;
+    --text: #F0F0F0;
+    --muted: #888;
+    --green: #2ECC71;
+    --yellow: #F1C40F;
+    --red: #E74C3C;
+    --blue: #3498DB;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* DEVICE FRAME */
+  .device {
+    width: 375px;
+    height: 812px;
+    background: var(--dark);
+    border-radius: 48px;
+    box-shadow: 0 0 0 8px #1c1c1c, 0 0 0 10px #333, 0 40px 80px rgba(0,0,0,0.7);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* NOTCH */
+  .notch {
+    width: 120px;
+    height: 28px;
+    background: #000;
+    border-radius: 0 0 20px 20px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+  }
+
+  /* SCREEN */
+  .screen {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* TELAS */
+  .tela {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: var(--dark);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    transform: translateX(30px);
+  }
+
+  .tela.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+
+  /* STATUS BAR */
+  .statusbar {
+    height: 44px;
+    padding: 12px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .statusbar span { font-size: 12px; color: var(--text); font-weight: 600; }
+  .statusbar .icons { display: flex; gap: 6px; align-items: center; }
+  .statusbar .icons span { font-size: 11px; }
+
+  /* BOTTOM NAV */
+  .bottomnav {
+    height: 72px;
+    background: var(--dark2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-shrink: 0;
+    padding-bottom: 8px;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 6px 16px;
+    border-radius: 12px;
+    transition: background 0.2s;
+  }
+  .nav-item:hover { background: rgba(255,92,26,0.1); }
+  .nav-item.active .nav-icon { color: var(--orange); }
+  .nav-item.active .nav-label { color: var(--orange); }
+  .nav-icon { font-size: 20px; color: var(--muted); }
+  .nav-label { font-size: 10px; color: var(--muted); font-weight: 500; }
+
+  /* SCROLL AREA */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 16px 16px;
+  }
+  .scroll-area::-webkit-scrollbar { width: 0; }
+
+  /* BUTTON */
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--orange);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--orange-light); transform: scale(0.98); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* INPUT */
+  .input-group { margin-bottom: 14px; }
+  .input-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+  .input-group input, .input-group select, .input-group textarea {
+    width: 100%;
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+    border-color: var(--orange);
+  }
+  .input-group textarea { resize: none; height: 80px; }
+  .input-group select option { background: var(--dark3); }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-red { background: rgba(231,76,60,0.2); color: var(--red); }
+  .badge-yellow { background: rgba(241,196,15,0.2); color: var(--yellow); }
+  .badge-green { background: rgba(46,204,113,0.2); color: var(--green); }
+  .badge-blue { background: rgba(52,152,219,0.2); color: var(--blue); }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ===================== TELA 1: LOGIN ===================== */
+  #tela-login {
+    background: var(--dark);
+    justify-content: flex-end;
+  }
+  .login-bg {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 55%;
+    background: linear-gradient(160deg, #1a0a00 0%, #2d1200 40%, var(--dark) 100%);
+    overflow: hidden;
+  }
+  .login-bg::before {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,92,26,0.25) 0%, transparent 70%);
+    top: -60px; left: -60px;
+  }
+  .login-logo {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  .login-logo .logo-icon {
+    width: 72px; height: 72px;
+    background: var(--orange);
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin: 0 auto 12px;
+    box-shadow: 0 8px 32px rgba(255,92,26,0.4);
+  }
+  .login-logo h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -1px;
+  }
+  .login-logo p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .login-form {
+    background: var(--dark2);
+    border-radius: 28px 28px 0 0;
+    padding: 28px 20px 32px;
+    position: relative;
+    z-index: 1;
+  }
+  .login-form h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+  .forgot { text-align: right; margin-bottom: 16px; }
+  .forgot a { font-size: 12px; color: var(--orange); text-decoration: none; }
+  .login-register { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .login-register a { color: var(--orange); text-decoration: none; font-weight: 600; cursor: pointer; }
+
+  /* ===================== TELA 2: MAPA ===================== */
+  #tela-mapa { overflow: hidden; }
+  .mapa-container {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+  .mapa-bg {
+    width: 100%;
+    height: 100%;
+    background: #141e14;
+    position: relative;
+  }
+  /* grade do mapa */
+  .mapa-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+  }
+  /* ruas simuladas */
+  .rua {
+    position: absolute;
+    background: #2a3a2a;
+  }
+  .rua-h { height: 14px; left: 0; right: 0; }
+  .rua-v { width: 14px; top: 0; bottom: 0; }
+  .rua-principal { background: #354535; }
+  /* pins de alerta */
+  .pin {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    transition: transform 0.2s;
+    z-index: 5;
+  }
+  .pin:hover { transform: rotate(-45deg) scale(1.15); }
+  .pin .pin-icon { transform: rotate(45deg); font-size: 14px; }
+  .pin-red { background: var(--red); }
+  .pin-yellow { background: var(--yellow); }
+  .pin-blue { background: var(--blue); }
+
+  /* mapa header */
+  .mapa-header {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 0 16px;
+    z-index: 10;
+  }
+  .mapa-search {
+    background: rgba(30,30,30,0.95);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    backdrop-filter: blur(10px);
+  }
+  .mapa-search input {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    flex: 1;
+    outline: none;
+  }
+  .mapa-search span { color: var(--muted); font-size: 16px; }
+
+  /* fab */
+  .fab {
+    position: absolute;
+    bottom: 88px;
+    right: 16px;
+    width: 54px; height: 54px;
+    background: var(--orange);
+    border-radius: 18px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,92,26,0.45);
+    z-index: 10;
+    transition: transform 0.2s;
+  }
+  .fab:hover { transform: scale(0.95); }
+
+  /* popup alerta */
+  .alert-popup {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: var(--dark2);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px 88px;
+    border-top: 1px solid var(--border);
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 20;
+  }
+  .alert-popup.show { transform: translateY(0); }
+  .popup-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+
+  /* filtros */
+  .filtros {
+    position: absolute;
+    top: 60px; left: 0; right: 0;
+    padding: 8px 16px;
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+    overflow-x: auto;
+  }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtro-chip {
+    flex-shrink: 0;
+    background: rgba(30,30,30,0.95);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s;
+  }
+  .filtro-chip.on { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+  /* ===================== TELA 3: NOVO ALERTA ===================== */
+  .tela-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px 16px;
+    flex-shrink: 0;
+  }
+  .back-btn {
+    width: 36px; height: 36px;
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: border-color 0.2s;
+  }
+  .back-btn:hover { border-color: var(--orange); }
+  .tela-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .tipo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .tipo-card {
+    background: var(--dark3);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tipo-card:hover, .tipo-card.selected {
+    border-color: var(--orange);
+    background: rgba(255,92,26,0.08);
+  }
+  .tipo-card .tipo-icon { font-size: 28px; margin-bottom: 6px; }
+  .tipo-card .tipo-nome { font-size: 12px; font-weight: 600; color: var(--text); }
+
+  .loc-preview {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .loc-dot { width: 10px; height: 10px; background: var(--orange); border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,92,26,0.2); flex-shrink: 0; }
+  .loc-info { flex: 1; }
+  .loc-info .loc-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .loc-info .loc-coords { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ===================== TELA 4: LISTA ===================== */
+  .lista-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .alerta-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .alerta-item:hover { border-color: var(--orange); }
+  .alerta-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+  .alerta-tipo { display: flex; align-items: center; gap: 8px; }
+  .alerta-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .alerta-icon-red { background: rgba(231,76,60,0.15); }
+  .alerta-icon-yellow { background: rgba(241,196,15,0.15); }
+  .alerta-icon-blue { background: rgba(52,152,219,0.15); }
+  .alerta-nome { font-size: 14px; font-weight: 600; color: var(--text); }
+  .alerta-hora { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .alerta-desc { font-size: 13px; color: var(--muted); line-height: 1.4; margin-bottom: 10px; }
+  .alerta-footer { display: flex; align-items: center; justify-content: space-between; }
+  .alerta-loc { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .votos { display: flex; gap: 8px; }
+  .voto-btn {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s;
+  }
+  .voto-btn:hover { border-color: var(--green); color: var(--green); }
+  .voto-btn.neg:hover { border-color: var(--red); color: var(--red); }
+
+  /* ===================== TELA 5: ADMIN ===================== */
+  .admin-header-card {
+    background: linear-gradient(135deg, var(--orange) 0%, #c43a00 100%);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .admin-header-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .admin-stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .admin-stat { background: rgba(255,255,255,0.15); border-radius: 12px; padding: 10px; text-align: center; }
+  .admin-stat .num { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; }
+  .admin-stat .lbl { font-size: 10px; color: rgba(255,255,255,0.75); margin-top: 2px; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+    letter-spacing: 0.3px;
+  }
+
+  .admin-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .admin-item-left { display: flex; align-items: center; gap: 10px; }
+  .admin-item-icon { font-size: 20px; }
+  .admin-item-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .admin-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .admin-actions { display: flex; gap: 6px; }
+  .action-btn {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--dark3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .action-btn.approve:hover { background: rgba(46,204,113,0.15); border-color: var(--green); }
+  .action-btn.reject:hover { background: rgba(231,76,60,0.15); border-color: var(--red); }
+
+  /* TOOLTIP DE NAVEGAÇÃO */
+  .nav-hint {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,92,26,0.95);
+    color: white;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    animation: fadeHint 3s forwards;
+    z-index: 9999;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  @keyframes fadeHint {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* LEGENDA EXTERNA */
+  .ext-info {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 100;
+  }
+  .ext-step {
+    background: rgba(30,30,30,0.9);
+    border: 1px solid rgba(255,92,26,0.3);
+    border-radius: 12px;
+    padding: 10px 14px;
+    width: 180px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .ext-step:hover, .ext-step.active {
+    border-color: var(--orange);
+    background: rgba(255,92,26,0.08);
+  }
+  .ext-step .step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    color: var(--orange);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+  .ext-step .step-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .ext-step .step-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .ext-title {
+    position: fixed;
+    right: 20px;
+    top: calc(50% - 200px);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    color: rgba(255,92,26,0.7);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+
+  /* Pulse animação no pin */
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255,92,26,0.6); }
+    70% { box-shadow: 0 0 0 10px rgba(255,92,26,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,92,26,0); }
+  }
+  .pin-pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<!-- DEVICE FRAME -->
+<div class="device">
+  <div class="notch"></div>
+  <div class="screen">
+
+    <!-- ===== TELA 1: LOGIN ===== -->
+    <div class="tela active" id="tela-login">
+      <div class="login-bg">
+        <div class="login-logo">
+          <div class="logo-icon">🚦</div>
+          <h1>RoadAlert</h1>
+          <p>Alertas de trânsito em tempo real</p>
+        </div>
+      </div>
+      <div class="login-form">
+        <h2>Entrar na conta</h2>
+        <div class="input-group">
+          <label>E-mail</label>
+          <input type="email" placeholder="seu@email.com" value="">
+        </div>
+        <div class="input-group">
+          <label>Senha</label>
+          <input type="password" placeholder="••••••••">
+        </div>
+        <div class="forgot"><a href="#">Esqueceu a senha?</a></div>
+        <button class="btn btn-primary" onclick="ir('tela-mapa')">Entrar</button>
+        <div style="margin-top: 12px;">
+          <button class="btn btn-outline" onclick="ir('tela-cadastro')">Criar conta</button>
+        </div>
+        <div class="login-register">
+          Acesso admin? <a onclick="ir('tela-admin')">Entrar como administrador</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TELA CADASTRO ===== -->
+    <div class="tela" id="tela-cadastro">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+      </div>
+      <div class="tela-header">
+        <div class="back-btn" onclick="ir('tela-login')">←</div>
+        <h2>Criar conta</h2>
+      </div>
+      <div class="scroll-area">
+        <div class="input-group">
+          <label>Nome completo</label>
+          <input type="text" placeholder="Seu nome">
+        </div>
+        <div class="input-group">
+          <label>E-mail</label>
+          <input type="email" placeholder="seu@email.com">
+        </div>
+        <div class="input-group">
+          <label>Senha</label>
+          <input type="password" placeholder="Mínimo 8 caracteres">
+        </div>
+        <div class="input-group">
+          <label>Confirmar senha</label>
+          <input type="password" placeholder="Repita a senha">
+        </div>
+        <div class="input-group">
+          <label>Tipo de usuário</label>
+          <select>
+            <option>Motorista</option>
+            <option>Motociclista / Delivery</option>
+            <option>Pedestre</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="ir('tela-mapa')">Cadastrar</button>
+        <div style="margin-top:10px">
+          <button class="btn btn-outline" onclick="ir('tela-login')">Já tenho conta</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TELA 2: MAPA ===== -->
+    <div class="tela" id="tela-mapa">
+      <div class="statusbar" style="position:absolute; top:0; z-index:15; width:100%; background: transparent;">
+        <span style="color:#fff; text-shadow: 0 1px 3px #000">9:41</span>
+        <div class="icons"><span style="color:#fff">●●●</span><span style="color:#fff">🔋</span></div>
+      </div>
+
+      <div class="mapa-container">
+        <div class="mapa-bg">
+          <div class="mapa-grid"></div>
+          <!-- ruas horizontais -->
+          <div class="rua rua-h" style="top:20%"></div>
+          <div class="rua rua-h rua-principal" style="top:42%; height:18px"></div>
+          <div class="rua rua-h" style="top:65%"></div>
+          <div class="rua rua-h" style="top:82%"></div>
+          <!-- ruas verticais -->
+          <div class="rua rua-v" style="left:22%"></div>
+          <div class="rua rua-v rua-principal" style="left:55%; width:18px"></div>
+          <div class="rua rua-v" style="left:78%"></div>
+          <!-- PINS -->
+          <div class="pin pin-red pin-pulse" style="top:35%; left:48%" onclick="mostrarPopup('acidente')">
+            <span class="pin-icon">🚨</span>
+          </div>
+          <div class="pin pin-yellow" style="top:58%; left:68%" onclick="mostrarPopup('buraco')">
+            <span class="pin-icon">⚠️</span>
+          </div>
+          <div class="pin pin-blue" style="top:24%; left:25%" onclick="mostrarPopup('obra')">
+            <span class="pin-icon">🚧</span>
+          </div>
+          <div class="pin pin-red" style="top:72%; left:40%" onclick="mostrarPopup('interdição')">
+            <span class="pin-icon">🚫</span>
+          </div>
+        </div>
+
+        <!-- Header do mapa -->
+        <div class="mapa-header" style="top:44px;">
+          <div class="mapa-search">
+            <span>🔍</span>
+            <input placeholder="Buscar rua ou bairro..." readonly>
+            <span style="color:var(--orange)">⊙</span>
+          </div>
+        </div>
+        <div class="filtros" style="top:104px;">
+          <div class="filtro-chip on">Todos</div>
+          <div class="filtro-chip">🚨 Acidente</div>
+          <div class="filtro-chip">⚠️ Buraco</div>
+          <div class="filtro-chip">🚧 Obra</div>
+          <div class="filtro-chip">🚫 Interdição</div>
+        </div>
+
+        <!-- FAB - novo alerta -->
+        <button class="fab" onclick="ir('tela-novo-alerta')">＋</button>
+
+        <!-- POPUP de alerta -->
+        <div class="alert-popup" id="alert-popup">
+          <div class="popup-handle"></div>
+          <div id="popup-content"></div>
+          <button class="btn btn-outline" style="margin-top:12px" onclick="fecharPopup()">Fechar</button>
+        </div>
+      </div>
+
+      <div class="bottomnav">
+        <div class="nav-item active">
+          <span class="nav-icon">🗺</span>
+          <span class="nav-label">Mapa</span>
+        </div>
+        <div class="nav-item" onclick="ir('tela-lista')">
+          <span class="nav-icon">📋</span>
+          <span class="nav-label">Alertas</span>
+        </div>
+        <div class="nav-item" onclick="ir('tela-novo-alerta')">
+          <span class="nav-icon">＋</span>
+          <span class="nav-label">Reportar</span>
+        </div>
+        <div class="nav-item" onclick="ir('tela-perfil')">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Perfil</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TELA 3: NOVO ALERTA ===== -->
+    <div class="tela" id="tela-novo-alerta">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons"><span>●●●</span><span>🔋</span></div>
+      </div>
+      <div class="tela-header">
+        <div class="back-btn" onclick="ir('tela-mapa')">←</div>
+        <h2>Reportar alerta</h2>
+      </div>
+      <div class="scroll-area">
+        <p style="font-size:13px; color:var(--muted); margin-bottom:16px">Selecione o tipo de ocorrência:</p>
+        <div class="tipo-grid">
+          <div class="tipo-card selected" onclick="selectTipo(this)">
+            <div class="tipo-icon">🚨</div>
+            <div class="tipo-nome">Acidente</div>
+          </div>
+          <div class="tipo-card" onclick="selectTipo(this)">
+            <div class="tipo-icon">⚠️</div>
+            <div class="tipo-nome">Buraco</div>
+          </div>
+          <div class="tipo-card" onclick="selectTipo(this)">
+            <div class="tipo-icon">🚧</div>
+            <div class="tipo-nome">Obra</div>
+          </div>
+          <div class="tipo-card" onclick="selectTipo(this)">
+            <div class="tipo-icon">🚫</div>
+            <div class="tipo-nome">Interdição</div>
+          </div>
+          <div class="tipo-card" onclick="selectTipo(this)">
+            <div class="tipo-icon">🚦</div>
+            <div class="tipo-nome">Semáforo</div>
+          </div>
+          <div class="tipo-card" onclick="selectTipo(this)">
+            <div class="tipo-icon">🌊</div>
+            <div class="tipo-nome">Alagamento</div>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Localização detectada</label>
+          <div class="loc-preview">
+            <div class="loc-dot"></div>
+            <div class="loc-info">
+              <div class="loc-name">Av. São João, Barras-PI</div>
+              <div class="loc-coords">-4.2418°, -42.2972°</div>
+            </div>
+            <span style="color:var(--orange); font-size:13px; cursor:pointer">✎ Editar</span>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Descrição (opcional)</label>
+          <textarea placeholder="Ex: Acidente entre dois carros no cruzamento, faixa da direita bloqueada..."></textarea>
+        </div>
+
+        <div class="input-group">
+          <label>Gravidade</label>
+          <select>
+            <option>🔴 Alta – risco imediato</option>
+            <option>🟡 Média – atenção necessária</option>
+            <option>🟢 Baixa – informativo</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary" onclick="ir('tela-sucesso')">Enviar alerta</button>
+        <div style="margin-top:10px">
+          <button class="btn btn-outline" onclick="ir('tela-mapa')">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA SUCESSO -->
+    <div class="tela" id="tela-sucesso">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons"><span>●●●</span><span>🔋</span></div>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
+        <div style="width:80px;height:80px;background:rgba(46,204,113,0.15);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:20px;">✅</div>
+        <h2 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px;">Alerta enviado!</h2>
+        <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:32px;">Sua ocorrência foi registrada e outros motoristas já foram notificados na região.</p>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;width:100%;margin-bottom:24px;text-align:left;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">TIPO</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text)">🚨 Acidente de trânsito</div>
+          <div class="divider"></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">LOCAL</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text)">Av. São João, Barras-PI</div>
+          <div class="divider"></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">STATUS</div>
+          <span class="badge badge-green">Ativo</span>
+        </div>
+        <button class="btn btn-primary" onclick="ir('tela-mapa')">Voltar ao mapa</button>
+        <div style="margin-top:10px"><button class="btn btn-outline" onclick="ir('tela-lista')">Ver todos os alertas</button></div>
+      </div>
+    </div>
+
+    <!-- ===== TELA 4: LISTA DE ALERTAS ===== -->
+    <div class="tela" id="tela-lista">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons"><span>●●●</span><span>🔋</span></div>
+      </div>
+      <div class="tela-header" style="justify-content:space-between">
+        <h2 style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);">Alertas ativos</h2>
+        <span style="font-size:20px;cursor:pointer;color:var(--muted)">⊞</span>
+      </div>
+
+      <div class="scroll-area">
+        <div class="lista-stats">
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--red)">4</div>
+            <div class="stat-label">Acidentes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--yellow)">7</div>
+            <div class="stat-label">Buracos</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--blue)">3</div>
+            <div class="stat-label">Obras</div>
+          </div>
+        </div>
+
+        <div class="alerta-item">
+          <div class="alerta-top">
+            <div class="alerta-tipo">
+              <div class="alerta-icon alerta-icon-red">🚨</div>
+              <div>
+                <div class="alerta-nome">Acidente de trânsito</div>
+                <div class="alerta-hora">Há 12 min</div>
+              </div>
+            </div>
+            <span class="badge badge-red">Alta</span>
+          </div>
+          <div class="alerta-desc">Colisão entre dois veículos. Faixa da direita bloqueada.</div>
+          <div class="alerta-footer">
+            <div class="alerta-loc">📍 Av. São João, Barras</div>
+            <div class="votos">
+              <div class="voto-btn">👍 14</div>
+              <div class="voto-btn neg">👎 2</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alerta-item">
+          <div class="alerta-top">
+            <div class="alerta-tipo">
+              <div class="alerta-icon alerta-icon-yellow">⚠️</div>
+              <div>
+                <div class="alerta-nome">Buraco na pista</div>
+                <div class="alerta-hora">Há 1h 20min</div>
+              </div>
+            </div>
+            <span class="badge badge-yellow">Média</span>
+          </div>
+          <div class="alerta-desc">Buraco profundo no meio da via, próximo ao semáforo.</div>
+          <div class="alerta-footer">
+            <div class="alerta-loc">📍 Rua das Flores, nº 340</div>
+            <div class="votos">
+              <div class="voto-btn">👍 8</div>
+              <div class="voto-btn neg">👎 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alerta-item">
+          <div class="alerta-top">
+            <div class="alerta-tipo">
+              <div class="alerta-icon alerta-icon-blue">🚧</div>
+              <div>
+                <div class="alerta-nome">Obra na via</div>
+                <div class="alerta-hora">Há 3h</div>
+              </div>
+            </div>
+            <span class="badge badge-blue">Baixa</span>
+          </div>
+          <div class="alerta-desc">Trecho em obras. Sinalização presente, meia pista livre.</div>
+          <div class="alerta-footer">
+            <div class="alerta-loc">📍 Av. Central, km 2</div>
+            <div class="votos">
+              <div class="voto-btn">👍 5</div>
+              <div class="voto-btn neg">👎 1</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alerta-item">
+          <div class="alerta-top">
+            <div class="alerta-tipo">
+              <div class="alerta-icon alerta-icon-red">🚫</div>
+              <div>
+                <div class="alerta-nome">Via interditada</div>
+                <div class="alerta-hora">Há 5h</div>
+              </div>
+            </div>
+            <span class="badge badge-red">Alta</span>
+          </div>
+          <div class="alerta-desc">Interdição total por evento municipal. Use rotas alternativas.</div>
+          <div class="alerta-footer">
+            <div class="alerta-loc">📍 Praça Central, Barras</div>
+            <div class="votos">
+              <div class="voto-btn">👍 22</div>
+              <div class="voto-btn neg">👎 0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottomnav">
+        <div class="nav-item" onclick="ir('tela-mapa')">
+          <span class="nav-icon">🗺</span>
+          <span class="nav-label">Mapa</span>
+        </div>
+        <div class="nav-item active">
+          <span class="nav-icon">📋</span>
+          <span class="nav-label">Alertas</span>
+        </div>
+        <div class="nav-item" onclick="ir('tela-novo-alerta')">
+          <span class="nav-icon">＋</span>
+          <span class="nav-label">Reportar</span>
+        </div>
+        <div class="nav-item" onclick="ir('tela-perfil')">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Perfil</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TELA 5: ADMIN ===== -->
+    <div class="tela" id="tela-admin">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons"><span>●●●</span><span>🔋</span></div>
+      </div>
+      <div class="tela-header" style="justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="back-btn" onclick="ir('tela-login')">←</div>
+          <h2 style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text)">Painel Admin</h2>
+        </div>
+        <span style="font-size:20px">🔔</span>
+      </div>
+      <div class="scroll-area">
+        <div class="admin-header-card">
+          <h3>Resumo do dia</h3>
+          <div class="admin-stats-row">
+            <div class="admin-stat">
+              <div class="num">14</div>
+              <div class="lbl">Novos alertas</div>
+            </div>
+            <div class="admin-stat">
+              <div class="num">3</div>
+              <div class="lbl">Pendentes</div>
+            </div>
+            <div class="admin-stat">
+              <div class="num">47</div>
+              <div class="lbl">Usuários ativos</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">Alertas pendentes de revisão</div>
+
+        <div class="admin-item">
+          <div class="admin-item-left">
+            <div class="admin-item-icon">🚨</div>
+            <div>
+              <div class="admin-item-name">Acidente grave</div>
+              <div class="admin-item-sub">Av. São João • João Silva • Há 5min</div>
+            </div>
+          </div>
+          <div class="admin-actions">
+            <div class="action-btn approve">✅</div>
+            <div class="action-btn reject">❌</div>
+          </div>
+        </div>
+
+        <div class="admin-item">
+          <div class="admin-item-left">
+            <div class="admin-item-icon">⚠️</div>
+            <div>
+              <div class="admin-item-name">Buraco suspeito</div>
+              <div class="admin-item-sub">Rua 7 • Ana Lima • Há 18min</div>
+            </div>
+          </div>
+          <div class="admin-actions">
+            <div class="action-btn approve">✅</div>
+            <div class="action-btn reject">❌</div>
+          </div>
+        </div>
+
+        <div class="admin-item">
+          <div class="admin-item-left">
+            <div class="admin-item-icon">🚧</div>
+            <div>
+              <div class="admin-item-name">Obra não sinalizada</div>
+              <div class="admin-item-sub">Av. Central • Carlos R. • Há 1h</div>
+            </div>
+          </div>
+          <div class="admin-actions">
+            <div class="action-btn approve">✅</div>
+            <div class="action-btn reject">❌</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">Usuários recentes</div>
+
+        <div class="admin-item">
+          <div class="admin-item-left">
+            <div class="admin-item-icon">👤</div>
+            <div>
+              <div class="admin-item-name">Lucas Delivery</div>
+              <div class="admin-item-sub">Motociclista • 12 alertas enviados</div>
+            </div>
+          </div>
+          <span class="badge badge-green">Ativo</span>
+        </div>
+
+        <div class="admin-item">
+          <div class="admin-item-left">
+            <div class="admin-item-icon">👤</div>
+            <div>
+              <div class="admin-item-name">Carla Motorista</div>
+              <div class="admin-item-sub">Motorista • 5 alertas enviados</div>
+            </div>
+          </div>
+          <span class="badge badge-green">Ativo</span>
+        </div>
+
+        <div style="margin-top:16px">
+          <button class="btn btn-outline" onclick="ir('tela-mapa')" style="margin-bottom:8px">Ir para o mapa</button>
+          <button class="btn btn-outline" onclick="ir('tela-login')">Sair da conta</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TELA PERFIL ===== -->
+    <div class="tela" id="tela-perfil">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="icons"><span>●●●</span><span>🔋</span></div>
+      </div>
+      <div class="tela-header">
+        <div class="back-btn" onclick="ir('tela-mapa')">←</div>
+        <h2>Meu perfil</h2>
+      </div>
+      <div class="scroll-area">
+        <div style="text-align:center;padding:20px 0 24px;">
+          <div style="width:72px;height:72px;background:var(--orange);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px;">👤</div>
+          <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text)">Ismael Osório</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px">ismael@email.com</div>
+          <span class="badge badge-blue" style="margin-top:8px">Motorista</span>
+        </div>
+
+        <div class="lista-stats" style="margin-bottom:20px">
+          <div class="stat-card">
+            <div class="stat-num">7</div>
+            <div class="stat-label">Alertas</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">42</div>
+            <div class="stat-label">Votos</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">95%</div>
+            <div class="stat-label">Confiável</div>
+          </div>
+        </div>
+
+        <div class="section-title">Configurações</div>
+        <div class="card" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:14px;font-weight:600;color:var(--text)">🔔 Notificações</div>
+            <span style="color:var(--green);font-size:12px;font-weight:600">Ativo</span>
+          </div>
+        </div>
+        <div class="card" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:14px;font-weight:600;color:var(--text)">📍 Raio de alertas</div>
+            <span style="color:var(--muted);font-size:12px">5 km →</span>
+          </div>
+        </div>
+        <div class="card" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:14px;font-weight:600;color:var(--text)">🔒 Alterar senha</div>
+            <span style="color:var(--muted);font-size:12px">→</span>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-outline" onclick="ir('tela-login')">Sair da conta</button>
+        </div>
+      </div>
+      <div class="bottomnav">
+        <div class="nav-item" onclick="ir('tela-mapa')"><span class="nav-icon">🗺</span><span class="nav-label">Mapa</span></div>
+        <div class="nav-item" onclick="ir('tela-lista')"><span class="nav-icon">📋</span><span class="nav-label">Alertas</span></div>
+        <div class="nav-item" onclick="ir('tela-novo-alerta')"><span class="nav-icon">＋</span><span class="nav-label">Reportar</span></div>
+        <div class="nav-item active"><span class="nav-icon">👤</span><span class="nav-label">Perfil</span></div>
+      </div>
+    </div>
+
+  </div><!-- end screen -->
+</div><!-- end device -->
+
+<!-- PAINEL LATERAL DE NAVEGAÇÃO -->
+<div class="ext-title">TELAS</div>
+<div class="ext-info">
+  <div class="ext-step active" id="step-login" onclick="ir('tela-login')">
+    <div class="step-num">01</div>
+    <div class="step-name">Login</div>
+    <div class="step-desc">Acesso ao sistema</div>
+  </div>
+  <div class="ext-step" id="step-mapa" onclick="ir('tela-mapa')">
+    <div class="step-num">02</div>
+    <div class="step-name">Mapa</div>
+    <div class="step-desc">Alertas em tempo real</div>
+  </div>
+  <div class="ext-step" id="step-alerta" onclick="ir('tela-novo-alerta')">
+    <div class="step-num">03</div>
+    <div class="step-name">Novo Alerta</div>
+    <div class="step-desc">Reportar ocorrência</div>
+  </div>
+  <div class="ext-step" id="step-lista" onclick="ir('tela-lista')">
+    <div class="step-num">04</div>
+    <div class="step-name">Lista</div>
+    <div class="step-desc">Todos os alertas</div>
+  </div>
+  <div class="ext-step" id="step-admin" onclick="ir('tela-admin')">
+    <div class="step-num">05</div>
+    <div class="step-name">Admin</div>
+    <div class="step-desc">Painel gerencial</div>
+  </div>
+</div>
+
+<script>
+  const stepMap = {
+    'tela-login': 'step-login',
+    'tela-cadastro': 'step-login',
+    'tela-mapa': 'step-mapa',
+    'tela-novo-alerta': 'step-alerta',
+    'tela-sucesso': 'step-alerta',
+    'tela-lista': 'step-lista',
+    'tela-admin': 'step-admin',
+    'tela-perfil': 'step-lista',
+  };
+
+  function ir(id) {
+    document.querySelectorAll('.tela').forEach(t => t.classList.remove('active'));
+    const tela = document.getElementById(id);
+    if (tela) {
+      tela.style.transform = 'translateX(30px)';
+      tela.classList.add('active');
+      setTimeout(() => { tela.style.transform = 'translateX(0)'; }, 10);
+    }
+    document.querySelectorAll('.ext-step').forEach(s => s.classList.remove('active'));
+    const stepId = stepMap[id];
+    if (stepId) document.getElementById(stepId)?.classList.add('active');
+    fecharPopup();
+  }
+
+  const popups = {
+    acidente: `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="width:40px;height:40px;background:rgba(231,76,60,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">🚨</div><div><div style="font-size:15px;font-weight:700;color:var(--text)">Acidente de trânsito</div><div style="font-size:12px;color:var(--muted)">Reportado há 12 min</div></div><span class="badge badge-red" style="margin-left:auto">Alta</span></div><p style="font-size:13px;color:var(--muted);margin-bottom:12px">Colisão entre dois veículos. Faixa da direita bloqueada. Use via alternativa.</p><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;color:var(--muted)">📍 Av. São João, Barras-PI</div><div style="display:flex;gap:8px"><div class="voto-btn">👍 14</div><div class="voto-btn neg">👎 2</div></div></div>`,
+    buraco: `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="width:40px;height:40px;background:rgba(241,196,15,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">⚠️</div><div><div style="font-size:15px;font-weight:700;color:var(--text)">Buraco na pista</div><div style="font-size:12px;color:var(--muted)">Reportado há 1h 20min</div></div><span class="badge badge-yellow" style="margin-left:auto">Média</span></div><p style="font-size:13px;color:var(--muted);margin-bottom:12px">Buraco profundo no centro da via. Risco de danos ao veículo.</p><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;color:var(--muted)">📍 Rua das Flores, nº 340</div><div style="display:flex;gap:8px"><div class="voto-btn">👍 8</div><div class="voto-btn neg">👎 0</div></div></div>`,
+    obra: `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="width:40px;height:40px;background:rgba(52,152,219,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">🚧</div><div><div style="font-size:15px;font-weight:700;color:var(--text)">Obra na via</div><div style="font-size:12px;color:var(--muted)">Reportado há 3h</div></div><span class="badge badge-blue" style="margin-left:auto">Baixa</span></div><p style="font-size:13px;color:var(--muted);margin-bottom:12px">Trecho em obras com sinalização. Meia pista disponível, tráfego lento.</p><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;color:var(--muted)">📍 Av. Central, km 2</div><div style="display:flex;gap:8px"><div class="voto-btn">👍 5</div><div class="voto-btn neg">👎 1</div></div></div>`,
+    'interdição': `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="width:40px;height:40px;background:rgba(231,76,60,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">🚫</div><div><div style="font-size:15px;font-weight:700;color:var(--text)">Via interditada</div><div style="font-size:12px;color:var(--muted)">Reportado há 5h</div></div><span class="badge badge-red" style="margin-left:auto">Alta</span></div><p style="font-size:13px;color:var(--muted);margin-bottom:12px">Interdição total por evento municipal. Desvie pela Rua Santos Dumont.</p><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;color:var(--muted)">📍 Praça Central, Barras</div><div style="display:flex;gap:8px"><div class="voto-btn">👍 22</div><div class="voto-btn neg">👎 0</div></div></div>`,
+  };
+
+  function mostrarPopup(tipo) {
+    document.getElementById('popup-content').innerHTML = popups[tipo] || '';
+    document.getElementById('alert-popup').classList.add('show');
+  }
+
+  function fecharPopup() {
+    document.getElementById('alert-popup')?.classList.remove('show');
+  }
+
+  function selectTipo(el) {
+    document.querySelectorAll('.tipo-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  // hint inicial
+  setTimeout(() => {
+    const hint = document.createElement('div');
+    hint.className = 'nav-hint';
+    hint.textContent = '👆 Clique nos botões para navegar entre as telas';
+    document.body.appendChild(hint);
+    setTimeout(() => hint.remove(), 3500);
+  }, 800);
+</script>
+</body>
+</html>
